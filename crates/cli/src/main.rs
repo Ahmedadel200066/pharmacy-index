@@ -12,6 +12,8 @@ fn main() -> Result<()> {
         Some("search") => search(&args[1..]),
         Some("similars") => similars(&args[1..]),
         Some("stats") => stats(&args[1..]),
+        Some("delta") => delta(&args[1..]),
+        Some("apply") => apply(&args[1..]),
         _ => {
             eprintln!(
                 "index <command>\n\n\
@@ -114,6 +116,30 @@ fn similars(args: &[String]) -> Result<()> {
             d.strength.unwrap_or_default()
         );
     }
+    Ok(())
+}
+
+fn delta(args: &[String]) -> Result<()> {
+    let (Some(from), Some(to), Some(out)) =
+        (flag(args, "--from"), flag(args, "--to"), flag(args, "--out"))
+    else {
+        bail!("delta needs --from <old.db> --to <new.db> --out <delta.jsonl>");
+    };
+    let stats = index_core::write_delta(
+        &PathBuf::from(from),
+        &PathBuf::from(to),
+        &PathBuf::from(out),
+    )?;
+    println!("{}", serde_json::to_string_pretty(&stats)?);
+    Ok(())
+}
+
+fn apply(args: &[String]) -> Result<()> {
+    let (Some(delta), Some(db)) = (flag(args, "--delta"), flag(args, "--db")) else {
+        bail!("apply needs --delta <delta.jsonl> --db <snapshot.db>");
+    };
+    let stats = index_core::apply_delta(&PathBuf::from(db), &PathBuf::from(delta))?;
+    println!("{}", serde_json::to_string_pretty(&stats)?);
     Ok(())
 }
 

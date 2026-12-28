@@ -491,6 +491,170 @@ pub fn stats(db: &Path) -> Result<Stats> {
     })
 }
 
+// ---------------------------------------------------------------- delta updates
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DeltaStats {
+    pub upserts: i64,
+    pub deletes: i64,
+    pub bytes: i64,
+}
+
+/// Write a JSONL delta between two snapshots: every drug whose trade name,
+/// active ingredient or price changed, plus deletions. This is what the app
+/// downloads instead of the whole snapshot.
+pub fn write_delta(from: &Path, to: &Path, out: &Path) -> Result<DeltaStats> {
+    use std::collections::{HashMap, HashSet};
+    use std::io::Write;
+
+    let a = Connection::open_with_flags(from, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let b = Connection::open_with_flags(to, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+
+    let mut before: HashMap<i64, (String, String, Option<f64>, Option<f64>)> = HashMap::new();
+    {
+        let mut st = a.prepare(
+            "SELECT d.id, d.trade_en, d.active, p.price, p.old_price
+             FROM drugs d LEFT JOIN prices p ON p.drug_id = d.id",
+        )?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            before.insert(
+                r.get(0)?,
+                (
+                    r.get(1).unwrap_or_default(),
+                    r.get(2).unwrap_or_default(),
+                    r.get(3)?,
+                    r.get(4)?,
+                ),
+            );
+        }
+    }
+
+    let mut file = std::fs::File::create(out)?;
+    let mut stats = DeltaStats { upserts: 0, deletes: 0, bytes: 0 };
+    let mut seen: HashSet<i64> = HashSet::new();
+
+    {
+        let mut st = b.prepare(
+            "SELECT d.id, d.trade_en, d.trade_ar, d.active, d.strength, d.company, d.class,
+                    d.barcode, p.price, p.old_price
+             FROM drugs d LEFT JOIN prices p ON p.drug_id = d.id",
+        )?;
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let id: i64 = r.get(0)?;
+            seen.insert(id);
+            let trade_en: String = r.get(1).unwrap_or_default();
+            let active: String = r.get(3).unwrap_or_default();
+            let price: Option<f64> = r.get(8)?;
+            let old_price: Option<f64> = r.get(9)?;
+
+            let unchanged = before
+                .get(&id)
+                .map(|(n, a, p, op)| n == &trade_en && a == &active && p == &price && op == &old_price)
+                .unwrap_or(false);
+            if unchanged {
+                continue;
+            }
+
+            let rec = serde_json::json!({
+                "op": "upsert",
+                "id": id,
+                "trade_en": trade_en,
+                "trade_ar": r.get::<_, String>(2).unwrap_or_default(),
+                "active": active,
+                "strength": r.get::<_, Option<String>>(4)?,
+                "company": r.get::<_, String>(5).unwrap_or_default(),
+                "class": r.get::<_, String>(6).unwrap_or_default(),
+                "barcode": r.get::<_, String>(7).unwrap_or_default(),
+                "price": price,
+                "old_price": old_price,
+            });
+            let line = serde_json::to_string(&rec)?;
+            stats.bytes += line.len() as i64 + 1;
+            writeln!(file, "{line}")?;
+            stats.upserts += 1;
+        }
+    }
+
+    for id in before.keys() {
+        if !seen.contains(id) {
+            let line = serde_json::to_string(&serde_json::json!({"op": "delete", "id": id}))?;
+            stats.bytes += line.len() as i64 + 1;
+            writeln!(file, "{line}")?;
+            stats.deletes += 1;
+        }
+    }
+    file.flush()?;
+    Ok(stats)
+}
+
+/// Apply a JSONL delta to a snapshot in one transaction.
+///
+/// All-or-nothing: if any line fails to parse or apply, the transaction rolls
+/// back and the snapshot stays exactly as it was.
+pub fn apply_delta(db: &Path, delta: &Path) -> Result<DeltaStats> {
+    let conn = Connection::open(db)?;
+    let text = std::fs::read_to_string(delta)?;
+    let tx = conn.unchecked_transaction()?;
+    let mut stats = DeltaStats { upserts: 0, deletes: 0, bytes: text.len() as i64 };
+
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let v: serde_json::Value = serde_json::from_str(line)?;
+        match v["op"].as_str().unwrap_or("") {
+            "upsert" => {
+                let id = v["id"].as_i64().unwrap_or(0);
+                let trade_en = v["trade_en"].as_str().unwrap_or("");
+                let trade_ar = v["trade_ar"].as_str().unwrap_or("");
+                let active = v["active"].as_str().unwrap_or("");
+                let company = v["company"].as_str().unwrap_or("");
+                let class = v["class"].as_str().unwrap_or("");
+                let barcode = v["barcode"].as_str().unwrap_or("");
+                let strength = v["strength"].as_str().map(|s| s.to_string());
+                let norm = index_text(trade_ar, trade_en, active, company);
+
+                tx.execute(
+                    "INSERT INTO drugs (id, trade_en, trade_ar, active, strength, form, pack_count,
+                                        strips, company, class, route, barcode, norm)
+                     VALUES (?1, ?2, ?3, ?4, ?5, NULL, NULL, NULL, ?6, ?7, '', ?8, ?9)
+                     ON CONFLICT(id) DO UPDATE SET
+                        trade_en = excluded.trade_en, trade_ar = excluded.trade_ar,
+                        active = excluded.active, strength = excluded.strength,
+                        company = excluded.company, class = excluded.class,
+                        barcode = excluded.barcode, norm = excluded.norm",
+                    params![id, trade_en, trade_ar, active, strength, company, class, barcode, norm],
+                )?;
+                tx.execute("DELETE FROM drugs_fts WHERE rowid = ?1", params![id])?;
+                tx.execute("INSERT INTO drugs_fts (rowid, norm) VALUES (?1, ?2)", params![id, norm])?;
+                tx.execute(
+                    "INSERT INTO prices (drug_id, price, old_price, changed_at, source)
+                     VALUES (?1, ?2, ?3, ?4, 'delta')
+                     ON CONFLICT(drug_id) DO UPDATE SET
+                        price = excluded.price, old_price = excluded.old_price,
+                        changed_at = excluded.changed_at, source = excluded.source",
+                    params![
+                        id,
+                        v["price"].as_f64(),
+                        v["old_price"].as_f64(),
+                        Some(chrono_like_now())
+                    ],
+                )?;
+                stats.upserts += 1;
+            }
+            "delete" => {
+                let id = v["id"].as_i64().unwrap_or(0);
+                tx.execute("DELETE FROM drugs_fts WHERE rowid = ?1", params![id])?;
+                tx.execute("DELETE FROM prices WHERE drug_id = ?1", params![id])?;
+                tx.execute("DELETE FROM drugs WHERE id = ?1", params![id])?;
+                stats.deletes += 1;
+            }
+            other => anyhow::bail!("unknown delta op: {other}"),
+        }
+    }
+    tx.commit()?;
+    Ok(stats)
+}
+
 // ---------------------------------------------------------------- tests
 
 #[cfg(test)]
