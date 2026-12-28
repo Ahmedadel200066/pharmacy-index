@@ -1,0 +1,6 @@
+/target
+/data/*.sqlite
+/data/*.csv
+/data/snapshot.db
+/data/snapshot.db-wal
+/data/snapshot.db-shm
