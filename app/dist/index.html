@@ -2,49 +2,67 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
   <title>اندكس — دليل الأدوية المصري</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header>
     <div class="brand">
-      <strong>اندكس</strong>
-      <span class="tag">نسخة تجريبية — واجهة مؤقتة</span>
+      <div class="mark">ا</div>
+      <div>
+        <h1>اندكس</h1>
+        <div class="sub">دليل الأدوية المصري · نسخة تجريبية</div>
+      </div>
     </div>
     <div class="actions">
-      <span id="status" class="status">…</span>
-      <button id="theme" title="تبديل الوضع">الوضع</button>
+      <span class="chip" id="status">…</span>
+      <button id="theme" class="icon" title="تبديل الوضع">الوضع</button>
     </div>
   </header>
 
   <main>
-    <section class="search-pane">
-      <div class="search-row">
-        <input id="q" type="search" placeholder="اكتب اسم الدواء أو المادة الفعالة أو الشركة" autocomplete="off" />
-        <button id="go">بحث</button>
+    <section class="panel">
+      <div class="search-box">
+        <input id="q" type="search" placeholder="اسم الدواء، المادة الفعالة، أو الشركة" autocomplete="off" />
+        <div class="search-meta">
+          <span id="hint">البحث شغال أوفلاين على كل الأصناف</span>
+          <span id="timing"></span>
+        </div>
       </div>
-      <div id="hint" class="hint">اكتب حرفين على الأقل. البحث شغال أوفلاين على 27 ألف صنف.</div>
-      <ul id="results" class="results"></ul>
+      <ul id="results" class="results panel-body flush"></ul>
     </section>
 
-    <section class="detail-pane">
-      <div id="detail" class="detail empty">
-        <p>اختار دواء من النتائج.</p>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>تفاصيل الدواء</h2>
+        <span class="count" id="detailTag"></span>
+      </div>
+      <div id="detail" class="panel-body">
+        <div class="empty-state">
+          <strong>ابدأ بالبحث</strong>
+          اكتب اسم دواء أو مادة فعالة، واختار من النتائج.
+        </div>
       </div>
     </section>
 
-    <aside class="cart-pane">
-      <h2>سلة الروشتة</h2>
-      <ul id="cart" class="cart"></ul>
-      <div class="cart-total">
-        <span>الإجمالي</span>
-        <strong id="total">0.00 ج.م</strong>
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>سلة الروشتة</h2>
+        <span class="count" id="cartCount">فاضية</span>
       </div>
-      <div class="cart-actions">
-        <button id="copy">نسخ كنص</button>
-        <button id="clear" class="ghost">تفريغ</button>
+      <ul id="cart" class="cart-list"></ul>
+      <div class="cart-foot">
+        <div class="cart-total">
+          <span>الإجمالي</span>
+          <strong id="total">0.00 ج.م</strong>
+        </div>
+        <div class="cart-actions">
+          <button id="copy" class="primary">نسخ كنص</button>
+          <button id="clear" class="ghost">تفريغ</button>
+        </div>
+        <p class="note">تسعير بس — مفيش بيع ولا خصم من مخزون. الأسعار استرشادية.</p>
       </div>
-      <p class="note">تسعير بس — مفيش بيع ولا خصم من مخزون.</p>
     </aside>
   </main>
 

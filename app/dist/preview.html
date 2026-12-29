@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
+  <title>اندكس — دليل الأدوية المصري</title>
+  <style>:root {
+  /* light — warm off-white, one muted sage accent, nothing saturated */
+  --bg: #f6f6f2;
+  --surface: #ffffff;
+  --surface-2: #f0f0ea;
+  --line: #e3e3db;
+  --line-strong: #d3d3c9;
+  --fg: #22262a;
+  --fg-muted: #6b716c;
+  --fg-faint: #98a09a;
+  --accent: #4f7a69;
+  --accent-strong: #3c5f52;
+  --accent-soft: #e7efea;
+  --sand: #f1eadf;
+  --sand-fg: #8a7551;
+  --shadow: 0 1px 2px rgba(34, 38, 42, 0.05), 0 6px 18px rgba(34, 38, 42, 0.04);
+  --radius: 12px;
+}
+
+[data-theme="dark"] {
+  /* dark — warm charcoal, not inverted grey; same sage family */
+  --bg: #14171a;
+  --surface: #1b1f22;
+  --surface-2: #202529;
+  --line: #2a2f33;
+  --line-strong: #363c40;
+  --fg: #e6e9e6;
+  --fg-muted: #98a09a;
+  --fg-faint: #6f7873;
+  --accent: #8fb7a6;
+  --accent-strong: #a8cbbb;
+  --accent-soft: #1f2c27;
+  --sand: #2a251c;
+  --sand-fg: #c9b18a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
+  height: 60px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+
+.mark {
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--surface);
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 15px;
+}
+
+.brand h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: 0; }
+.brand .sub { font-size: 11.5px; color: var(--fg-muted); margin-top: -2px; }
+
+.actions { display: flex; align-items: center; gap: 10px; }
+
+.chip {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+.chip b { color: var(--fg); font-weight: 600; }
+
+/* ---------------------------------------------------------------- buttons */
+button {
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .05s ease;
+}
+button:hover { border-color: var(--accent); color: var(--accent-strong); }
+button:active { transform: translateY(1px); }
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+[data-theme="dark"] button.primary { color: #10201a; }
+button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+[data-theme="dark"] button.primary:hover { color: #10201a; }
+
+button.ghost { background: transparent; border-color: transparent; color: var(--fg-muted); }
+button.ghost:hover { background: var(--surface-2); color: var(--fg); border-color: var(--line); }
+
+button.icon { padding: 7px 10px; }
+
+/* ---------------------------------------------------------------- layout */
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.95fr) minmax(380px, 1.35fr) 330px;
+  gap: 16px;
+  padding: 16px;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.panel-head h2 { font-size: 13px; margin: 0; font-weight: 700; }
+.panel-head .count { font-size: 11.5px; color: var(--fg-muted); }
+
+.panel-body { padding: 12px 14px; overflow: auto; min-height: 0; }
+.panel-body.flush { padding: 0; }
+
+/* ---------------------------------------------------------------- search */
+.search-box { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.search-box input {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--fg);
+}
+.search-box input::placeholder { color: var(--fg-faint); }
+.search-box input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--fg-muted); margin-top: 8px; }
+
+/* ---------------------------------------------------------------- results */
+.results { list-style: none; margin: 0; padding: 6px; }
+.results li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  border: 1px solid transparent;
+}
+.results li + li { margin-top: 2px; }
+.results li:hover { background: var(--surface-2); }
+.results li.active { background: var(--accent-soft); border-color: var(--accent); }
+.results .name { font-weight: 600; font-size: 14px; }
+.results .en { font-size: 11.5px; color: var(--fg-muted); direction: ltr; text-align: right; grid-column: 1; }
+.results .price {
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.empty-state { padding: 28px 16px; text-align: center; color: var(--fg-muted); font-size: 13px; }
+.empty-state strong { display: block; color: var(--fg); font-size: 14px; margin-bottom: 4px; }
+
+/* ---------------------------------------------------------------- detail */
+.detail-head { padding: 16px 16px 0; }
+.detail-head h1 { font-size: 21px; margin: 0; }
+.detail-head .en { font-size: 12px; color: var(--fg-muted); direction: ltr; text-align: right; }
+
+.price-block {
+  margin: 14px 16px;
+  padding: 14px 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.price-block .big {
+  font-size: 27px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.price-block .meta { font-size: 11.5px; color: var(--fg-muted); }
+.price-block .old { text-decoration: line-through; color: var(--fg-faint); font-size: 13px; }
+
+dl.facts {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 8px 12px;
+  margin: 0 16px 14px;
+  font-size: 13px;
+}
+dl.facts dt { color: var(--fg-muted); }
+dl.facts dd { margin: 0; }
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  margin: 4px 16px 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+table.sims { width: calc(100% - 32px); margin: 0 16px 16px; border-collapse: collapse; font-size: 13px; }
+table.sims th { text-align: right; font-weight: 600; color: var(--fg-faint); font-size: 11px; padding: 4px 6px; }
+table.sims td { padding: 7px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+table.sims tr:hover td { background: var(--surface-2); }
+table.sims td.p { text-align: left; font-variant-numeric: tabular-nums; color: var(--accent-strong); font-weight: 600; white-space: nowrap; }
+table.sims .en { font-size: 11px; color: var(--fg-faint); direction: ltr; text-align: right; }
+
+/* ---------------------------------------------------------------- cart */
+.cart-list { list-style: none; margin: 0; padding: 6px; flex: 1; overflow: auto; }
+.cart-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+}
+.cart-list li + li { border-top: 1px solid var(--line); border-radius: 0; }
+.cart-list .line-name { font-size: 13px; }
+.cart-list .line-price { font-size: 12.5px; color: var(--accent-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cart-list button { padding: 2px 8px; font-size: 11px; border-color: transparent; color: var(--fg-faint); background: transparent; }
+.cart-list button:hover { color: var(--fg); background: var(--surface-2); }
+
+.cart-foot { border-top: 1px solid var(--line); padding: 12px 14px; background: var(--surface-2); }
+.cart-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.cart-total span { font-size: 12.5px; color: var(--fg-muted); }
+.cart-total strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.cart-actions { display: flex; gap: 8px; }
+.cart-actions button { flex: 1; }
+.note { font-size: 11px; color: var(--fg-faint); margin: 10px 0 0; line-height: 1.5; }
+
+/* ---------------------------------------------------------------- misc */
+.qty { display: inline-flex; align-items: center; gap: 6px; }
+.qty button { padding: 0 7px; font-size: 12px; line-height: 20px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 6px; border: 3px solid var(--surface); }
+::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">ا</div>
+      <div>
+        <h1>اندكس</h1>
+        <div class="sub">دليل الأدوية المصري · نسخة تجريبية</div>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="chip" id="status">…</span>
+      <button id="theme" class="icon" title="تبديل الوضع">الوضع</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="search-box">
+        <input id="q" type="search" placeholder="اسم الدواء، المادة الفعالة، أو الشركة" autocomplete="off" />
+        <div class="search-meta">
+          <span id="hint">البحث شغال أوفلاين على كل الأصناف</span>
+          <span id="timing"></span>
+        </div>
+      </div>
+      <ul id="results" class="results panel-body flush"></ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>تفاصيل الدواء</h2>
+        <span class="count" id="detailTag"></span>
+      </div>
+      <div id="detail" class="panel-body">
+        <div class="empty-state">
+          <strong>ابدأ بالبحث</strong>
+          اكتب اسم دواء أو مادة فعالة، واختار من النتائج.
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>سلة الروشتة</h2>
+        <span class="count" id="cartCount">فاضية</span>
+      </div>
+      <ul id="cart" class="cart-list"></ul>
+      <div class="cart-foot">
+        <div class="cart-total">
+          <span>الإجمالي</span>
+          <strong id="total">0.00 ج.م</strong>
+        </div>
+        <div class="cart-actions">
+          <button id="copy" class="primary">نسخ كنص</button>
+          <button id="clear" class="ghost">تفريغ</button>
+        </div>
+        <p class="note">تسعير بس — مفيش بيع ولا خصم من مخزون. الأسعار استرشادية.</p>
+      </div>
+    </aside>
+  </main>
+
+  
+<script>
+// preview stub: pretends to be the Tauri backend with sample rows
+const SAMPLE = [
+ {id:2973, trade_en:"concor 10mg 30 f.c. tablets", trade_ar:"كونكور 10مجم 30 قرص", active:"bisoprolol fumarate", strength:"10 mg", pack_count:30, company:"amoun", class:"antihypertensive.beta blocker", barcode:"6221025032362", price:99.0, old_price:70.5, price_source:"eg-drugs"},
+ {id:2974, trade_en:"concor 5 mg 30 f.c. tabs", trade_ar:"كونكور 5مجم 30 قرص", active:"bisoprolol fumarate", strength:"5 mg", pack_count:30, company:"amoun", class:"antihypertensive.beta blocker", barcode:"", price:72.0, old_price:null, price_source:"eg-drugs"},
+ {id:1740, trade_en:"panadol extra optizorb 24 f.c. tabs", trade_ar:"بنادول اكسترا اوبتيزورب 24 قرص", active:"caffeine+paracetamol", strength:"500 mg", pack_count:24, company:"glaxo smithkline", class:"mild analgesic", barcode:"", price:58.0, old_price:null, price_source:"eg-drugs"},
+ {id:1888, trade_en:"augmentin 1 gm 14 f.c. tabs", trade_ar:"اوجمنتين 1جم 14 قرص", active:"amoxicillin+clavulanic acid", strength:"1 gm", pack_count:14, company:"mup > smithkline", class:"antibiotic", barcode:"6221000003295", price:210.0, old_price:null, price_source:"eg-drugs"}
+];
+const SIMS = [
+ {id:1, trade_en:"caprol 10mg 30 f.c.tab", trade_ar:"كابرول 10 مجم 30 قرص", strength:"10 mg", price:22.5},
+ {id:2, trade_en:"soprol 10mg 30 f.c.tab", trade_ar:"سوبرول 10مجم 30 اقراص", strength:"10 mg", price:27.0},
+ {id:3, trade_en:"bisolock 10mg 20 f.c.tab", trade_ar:"بيسولوك 10مجم 20 قرص", strength:"10 mg", price:28.0},
+ {id:4, trade_en:"concor 10mg 30 f.c. tablets", trade_ar:"كونكور 10مجم 30 قرص", strength:"10 mg", price:99.0}
+];
+window.__TAURI__ = { core: { invoke: async (cmd, args) => {
+  if (cmd === "info") return {built_at:"2026-12-29", source:"eg-drugs + karem505", db_path:"preview", stats:{drugs:27617}};
+  if (cmd === "search") return SAMPLE;
+  if (cmd === "similars") return SIMS;
+  return null;
+}}};
+</script>
+<script>// Index — temporary test UI. No framework, no build step.
+const invoke = window.__TAURI__?.core?.invoke ?? (async () => { throw new Error("Tauri API missing"); });
+
+const el = (id) => document.getElementById(id);
+const q = el("q"), results = el("results"), detail = el("detail"), status = el("status");
+const cartList = el("cart"), totalEl = el("total"), cartCount = el("cartCount");
+
+let current = null;
+let cart = JSON.parse(localStorage.getItem("index.cart") || "[]");
+
+// ---------------------------------------------------------------- theme
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("index.theme", theme);
+  el("theme").textContent = theme === "dark" ? "فاتح" : "داكن";
+}
+applyTheme(localStorage.getItem("index.theme") ||
+  (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+el("theme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+const egp = (v) => (v == null ? "—" : `${Number(v).toFixed(2)} ج.م`);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------------------------------------------------------------- boot
+(async function boot() {
+  try {
+    const info = await invoke("info");
+    const s = info.stats || {};
+    status.innerHTML = `أوفلاين · <b>${(s.drugs ?? 0).toLocaleString("en-US")}</b> صنف`;
+    status.title = `${info.source} · ${info.db_path} · نسخة ${info.built_at}`;
+  } catch (e) {
+    status.textContent = "القاعدة مش موجودة";
+    status.title = String(e);
+  }
+})();
+
+// ---------------------------------------------------------------- search
+let timer = null;
+q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 150); });
+q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+
+async function run() {
+  const text = q.value.trim();
+  if (text.length < 2) {
+    results.innerHTML = "";
+    el("hint").textContent = "اكتب حرفين على الأقل";
+    el("timing").textContent = "";
+    return;
+  }
+  try {
+    const t0 = performance.now();
+    const rows = await invoke("search", { query: text, limit: 60 });
+    const ms = Math.round(performance.now() - t0);
+    el("hint").textContent = rows.length ? `${rows.length} نتيجة` : `مفيش نتيجة لـ «${text}»`;
+    el("timing").textContent = `${ms} مللي`;
+    results.innerHTML = "";
+    if (!rows.length) {
+      results.innerHTML = `<div class="empty-state"><strong>مفيش نتائج</strong>جرّب اسم تاني أو جزء من الاسم.</div>`;
+      return;
+    }
+    rows.forEach((d) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<div class="name">${esc(d.trade_ar || d.trade_en)}</div>
+        <div class="en">${esc(d.trade_en)}</div>
+        <div class="price">${egp(d.price)}</div>`;
+      li.onclick = () => select(d, li);
+      results.appendChild(li);
+    });
+  } catch (e) {
+    el("hint").textContent = `خطأ: ${e}`;
+  }
+}
+
+// ---------------------------------------------------------------- detail
+async function select(drug, li) {
+  current = drug;
+  [...results.children].forEach((n) => n.classList.remove("active"));
+  li?.classList.add("active");
+  el("detailTag").textContent = drug.strength || "";
+
+  detail.innerHTML = `
+    <div class="detail-head">
+      <h1>${esc(drug.trade_ar || drug.trade_en)}</h1>
+      <div class="en">${esc(drug.trade_en)}</div>
+    </div>
+    <div class="price-block">
+      <div>
+        <div class="big">${egp(drug.price)}</div>
+        <div class="meta">استرشادي · ${drug.price_source ? "المصدر " + esc(drug.price_source) : "مصدر غير معروف"}</div>
+      </div>
+      ${drug.old_price != null ? `<div class="old">${egp(drug.old_price)}</div>` : ""}
+    </div>
+    <dl class="facts">
+      <dt>المادة الفعالة</dt><dd>${esc(drug.active || "—")}</dd>
+      <dt>التركيز</dt><dd>${esc(drug.strength || "—")}</dd>
+      <dt>العلبة</dt><dd>${drug.pack_count ? drug.pack_count + " وحدة" : "—"}</dd>
+      <dt>الشركة</dt><dd>${esc(drug.company || "—")}</dd>
+      <dt>التصنيف</dt><dd>${esc(drug.class || "—")}</dd>
+      <dt>الباركود</dt><dd dir="ltr">${esc(drug.barcode || "—")}</dd>
+    </dl>
+    <div style="margin:0 16px 6px"><button id="add" class="primary">ضيف لسلة الروشتة</button></div>
+    <div class="section-title">المثائل — نفس المادة الفعالة</div>
+    <div id="sims"><div class="empty-state">…</div></div>`;
+
+  el("add").onclick = () => addToCart(drug);
+
+  try {
+    const sims = await invoke("similars", { id: drug.id, limit: 15 });
+    const box = el("sims");
+    if (!sims.length) {
+      box.innerHTML = `<div class="empty-state">مفيش مثائل مسجلة.</div>`;
+      return;
+    }
+    box.innerHTML = `<table class="sims">
+      <thead><tr><th>الصنف</th><th>التركيز</th><th style="text-align:left">السعر</th></tr></thead>
+      <tbody>${sims.map((s) => `<tr>
+        <td>${esc(s.trade_ar || s.trade_en)}<div class="en">${esc(s.trade_en)}</div></td>
+        <td>${esc(s.strength || "")}</td>
+        <td class="p">${egp(s.price)}</td></tr>`).join("")}</tbody></table>`;
+  } catch (e) {
+    el("sims").textContent = String(e);
+  }
+}
+
+// ---------------------------------------------------------------- cart
+function addToCart(drug) {
+  const line = cart.find((l) => l.id === drug.id);
+  if (line) line.qty += 1;
+  else cart.push({ id: drug.id, name: drug.trade_ar || drug.trade_en, price: drug.price ?? 0, qty: 1 });
+  saveCart();
+}
+
+function saveCart() {
+  localStorage.setItem("index.cart", JSON.stringify(cart));
+  renderCart();
+}
+
+function renderCart() {
+  cartList.innerHTML = "";
+  let total = 0;
+  cart.forEach((l, i) => {
+    total += (l.price || 0) * l.qty;
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <div>
+        <div class="line-name">${esc(l.name)}</div>
+        <div class="qty">
+          <button data-a="minus" data-i="${i}">−</button>
+          <span>${l.qty}</span>
+          <button data-a="plus" data-i="${i}">+</button>
+        </div>
+      </div>
+      <div class="line-price">${egp((l.price || 0) * l.qty)}
+        <button data-a="del" data-i="${i}" title="حذف">✕</button>
+      </div>`;
+    cartList.appendChild(li);
+  });
+  cartList.querySelectorAll("button").forEach((b) => {
+    b.onclick = () => {
+      const i = Number(b.dataset.i);
+      if (b.dataset.a === "plus") cart[i].qty += 1;
+      if (b.dataset.a === "minus") cart[i].qty = Math.max(1, cart[i].qty - 1);
+      if (b.dataset.a === "del") cart.splice(i, 1);
+      saveCart();
+    };
+  });
+  totalEl.textContent = egp(total);
+  cartCount.textContent = cart.length ? `${cart.length} صنف` : "فاضية";
+}
+
+el("clear").onclick = () => { cart = []; saveCart(); };
+el("copy").onclick = async () => {
+  const text = cart.map((l) => `${l.name} × ${l.qty} — ${egp((l.price || 0) * l.qty)}`).join("\n")
+    + `\nالإجمالي: ${totalEl.textContent}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    el("copy").textContent = "اتنسخ ✓";
+    setTimeout(() => (el("copy").textContent = "نسخ كنص"), 1200);
+  } catch {
+    alert(text);
+  }
+};
+
+renderCart();
+</script>
+<script>
+// fill the preview: run a search, open a drug, add two lines to the cart
+setTimeout(async () => {
+  document.getElementById("q").value = "كونكور";
+  const ev = new Event("input"); document.getElementById("q").dispatchEvent(ev);
+  await new Promise(r => setTimeout(r, 260));
+  document.querySelector("#results li").click();
+  await new Promise(r => setTimeout(r, 120));
+  document.getElementById("add").click();
+  document.getElementById("add").click();
+}, 120);
+</script>
+</body>
+</html>
