@@ -1,0 +1,108 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Fetch drug data
+        shell: bash
+        run: |
+          mkdir -p data
+          curl -sSL -o data/eg_drugs.sqlite https://raw.githubusercontent.com/mahmoudfalous/eg-drugs/main/data/eg_drugs.sqlite
+          curl -sSL -o data/karem.csv https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv
+          ls -lh data
+
+      - name: Build snapshot
+        run: cargo run --release -p index-cli -- build --source data/eg_drugs.sqlite --karem data/karem.csv --out data/snapshot.db
+
+      - name: Build app
+        run: cargo build --release -p index-app
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p out
+          cp target/release/index-app.exe out/Index.exe
+          cp data/snapshot.db out/snapshot.db
+          cp README.md out/README.md || true
+          cd out && 7z a ../Index-windows-x64.zip . > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Index-windows-x64
+          path: Index-windows-x64.zip
+
+  android:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --install "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+      - name: Install tauri CLI and cargo-ndk
+        run: |
+          cargo install tauri-cli --version "^2" --locked
+          cargo install cargo-ndk --locked
+      - name: Fetch data and build snapshot
+        run: |
+          mkdir -p data
+          curl -sSL -o data/eg_drugs.sqlite https://raw.githubusercontent.com/mahmoudfalous/eg-drugs/main/data/eg_drugs.sqlite
+          curl -sSL -o data/karem.csv https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv
+          cargo run --release -p index-cli -- build --source data/eg_drugs.sqlite --karem data/karem.csv --out data/snapshot.db
+      - name: Init android project
+        run: cargo tauri android init --ci
+        working-directory: app
+      - name: Build APK
+        run: cargo tauri android build --apk --debug
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Index-android-apk
+          path: app/gen/android/**/*.apk
+          if-no-files-found: warn
+
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Index-windows-x64
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Index — build ${{ github.run_number }}
+          body: |
+            نسخة تجريبية للاختبار — الواجهة مؤقتة ومش التصميم النهائي.
+
+            **ويندوز:** فك الضغط وشغّل `Index.exe` (لازم `snapshot.db` جنبه في نفس الفولدر).
+            - بحث عربي أوفلاين على 27,617 صنف
+            - صفحة دواء بالسعر والمثائل
+            - سلة روشتة بإجمالي ونسخ كنص
+            - وضع داكن وفاتح (زر «الوضع» فوق)
+          files: Index-windows-x64.zip

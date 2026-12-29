@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>اندكس — دليل الأدوية المصري</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>اندكس</strong>
+      <span class="tag">نسخة تجريبية — واجهة مؤقتة</span>
+    </div>
+    <div class="actions">
+      <span id="status" class="status">…</span>
+      <button id="theme" title="تبديل الوضع">الوضع</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="search-pane">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="اكتب اسم الدواء أو المادة الفعالة أو الشركة" autocomplete="off" />
+        <button id="go">بحث</button>
+      </div>
+      <div id="hint" class="hint">اكتب حرفين على الأقل. البحث شغال أوفلاين على 27 ألف صنف.</div>
+      <ul id="results" class="results"></ul>
+    </section>
+
+    <section class="detail-pane">
+      <div id="detail" class="detail empty">
+        <p>اختار دواء من النتائج.</p>
+      </div>
+    </section>
+
+    <aside class="cart-pane">
+      <h2>سلة الروشتة</h2>
+      <ul id="cart" class="cart"></ul>
+      <div class="cart-total">
+        <span>الإجمالي</span>
+        <strong id="total">0.00 ج.م</strong>
+      </div>
+      <div class="cart-actions">
+        <button id="copy">نسخ كنص</button>
+        <button id="clear" class="ghost">تفريغ</button>
+      </div>
+      <p class="note">تسعير بس — مفيش بيع ولا خصم من مخزون.</p>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
