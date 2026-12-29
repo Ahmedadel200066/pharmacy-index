@@ -363,7 +363,6 @@ table.sims .en { font-size: 11px; color: var(--fg-faint); direction: ltr; text-a
 
   
 <script>
-// preview stub: pretends to be the Tauri backend with sample rows
 const SAMPLE = [
  {id:2973, trade_en:"concor 10mg 30 f.c. tablets", trade_ar:"كونكور 10مجم 30 قرص", active:"bisoprolol fumarate", strength:"10 mg", pack_count:30, company:"amoun", class:"antihypertensive.beta blocker", barcode:"6221025032362", price:99.0, old_price:70.5, price_source:"eg-drugs"},
  {id:2974, trade_en:"concor 5 mg 30 f.c. tabs", trade_ar:"كونكور 5مجم 30 قرص", active:"bisoprolol fumarate", strength:"5 mg", pack_count:30, company:"amoun", class:"antihypertensive.beta blocker", barcode:"", price:72.0, old_price:null, price_source:"eg-drugs"},
@@ -376,7 +375,7 @@ const SIMS = [
  {id:3, trade_en:"bisolock 10mg 20 f.c.tab", trade_ar:"بيسولوك 10مجم 20 قرص", strength:"10 mg", price:28.0},
  {id:4, trade_en:"concor 10mg 30 f.c. tablets", trade_ar:"كونكور 10مجم 30 قرص", strength:"10 mg", price:99.0}
 ];
-window.__TAURI__ = { core: { invoke: async (cmd, args) => {
+window.__TAURI__ = { core: { invoke: async (cmd) => {
   if (cmd === "info") return {built_at:"2026-12-29", source:"eg-drugs + karem505", db_path:"preview", stats:{drugs:27617}};
   if (cmd === "search") return SAMPLE;
   if (cmd === "similars") return SIMS;
@@ -461,7 +460,7 @@ async function select(drug, li) {
   current = drug;
   [...results.children].forEach((n) => n.classList.remove("active"));
   li?.classList.add("active");
-  el("detailTag").textContent = drug.strength || "";
+  el("detailTag").innerHTML = drug.strength ? `<span dir="ltr">${esc(drug.strength)}</span>` : "";
 
   detail.innerHTML = `
     <div class="detail-head">
@@ -477,10 +476,10 @@ async function select(drug, li) {
     </div>
     <dl class="facts">
       <dt>المادة الفعالة</dt><dd>${esc(drug.active || "—")}</dd>
-      <dt>التركيز</dt><dd>${esc(drug.strength || "—")}</dd>
+      <dt>التركيز</dt><dd>${drug.strength ? `<span dir="ltr">${esc(drug.strength)}</span>` : "—"}</dd>
       <dt>العلبة</dt><dd>${drug.pack_count ? drug.pack_count + " وحدة" : "—"}</dd>
-      <dt>الشركة</dt><dd>${esc(drug.company || "—")}</dd>
-      <dt>التصنيف</dt><dd>${esc(drug.class || "—")}</dd>
+      <dt>الشركة</dt><dd>${drug.company ? `<span dir="ltr">${esc(drug.company)}</span>` : "—"}</dd>
+      <dt>التصنيف</dt><dd>${drug.class ? `<span dir="ltr">${esc(drug.class)}</span>` : "—"}</dd>
       <dt>الباركود</dt><dd dir="ltr">${esc(drug.barcode || "—")}</dd>
     </dl>
     <div style="margin:0 16px 6px"><button id="add" class="primary">ضيف لسلة الروشتة</button></div>
@@ -500,7 +499,7 @@ async function select(drug, li) {
       <thead><tr><th>الصنف</th><th>التركيز</th><th style="text-align:left">السعر</th></tr></thead>
       <tbody>${sims.map((s) => `<tr>
         <td>${esc(s.trade_ar || s.trade_en)}<div class="en">${esc(s.trade_en)}</div></td>
-        <td>${esc(s.strength || "")}</td>
+        <td><span dir="ltr">${esc(s.strength || "")}</span></td>
         <td class="p">${egp(s.price)}</td></tr>`).join("")}</tbody></table>`;
   } catch (e) {
     el("sims").textContent = String(e);
@@ -569,10 +568,9 @@ el("copy").onclick = async () => {
 renderCart();
 </script>
 <script>
-// fill the preview: run a search, open a drug, add two lines to the cart
 setTimeout(async () => {
   document.getElementById("q").value = "كونكور";
-  const ev = new Event("input"); document.getElementById("q").dispatchEvent(ev);
+  document.getElementById("q").dispatchEvent(new Event("input"));
   await new Promise(r => setTimeout(r, 260));
   document.querySelector("#results li").click();
   await new Promise(r => setTimeout(r, 120));

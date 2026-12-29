@@ -76,7 +76,7 @@ async function select(drug, li) {
   current = drug;
   [...results.children].forEach((n) => n.classList.remove("active"));
   li?.classList.add("active");
-  el("detailTag").textContent = drug.strength || "";
+  el("detailTag").innerHTML = drug.strength ? `<span dir="ltr">${esc(drug.strength)}</span>` : "";
 
   detail.innerHTML = `
     <div class="detail-head">
@@ -92,10 +92,10 @@ async function select(drug, li) {
     </div>
     <dl class="facts">
       <dt>المادة الفعالة</dt><dd>${esc(drug.active || "—")}</dd>
-      <dt>التركيز</dt><dd>${esc(drug.strength || "—")}</dd>
+      <dt>التركيز</dt><dd>${drug.strength ? `<span dir="ltr">${esc(drug.strength)}</span>` : "—"}</dd>
       <dt>العلبة</dt><dd>${drug.pack_count ? drug.pack_count + " وحدة" : "—"}</dd>
-      <dt>الشركة</dt><dd>${esc(drug.company || "—")}</dd>
-      <dt>التصنيف</dt><dd>${esc(drug.class || "—")}</dd>
+      <dt>الشركة</dt><dd>${drug.company ? `<span dir="ltr">${esc(drug.company)}</span>` : "—"}</dd>
+      <dt>التصنيف</dt><dd>${drug.class ? `<span dir="ltr">${esc(drug.class)}</span>` : "—"}</dd>
       <dt>الباركود</dt><dd dir="ltr">${esc(drug.barcode || "—")}</dd>
     </dl>
     <div style="margin:0 16px 6px"><button id="add" class="primary">ضيف لسلة الروشتة</button></div>
@@ -115,7 +115,7 @@ async function select(drug, li) {
       <thead><tr><th>الصنف</th><th>التركيز</th><th style="text-align:left">السعر</th></tr></thead>
       <tbody>${sims.map((s) => `<tr>
         <td>${esc(s.trade_ar || s.trade_en)}<div class="en">${esc(s.trade_en)}</div></td>
-        <td>${esc(s.strength || "")}</td>
+        <td><span dir="ltr">${esc(s.strength || "")}</span></td>
         <td class="p">${egp(s.price)}</td></tr>`).join("")}</tbody></table>`;
   } catch (e) {
     el("sims").textContent = String(e);
