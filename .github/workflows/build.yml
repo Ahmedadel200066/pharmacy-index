@@ -32,6 +32,10 @@ jobs:
       - name: Build snapshot
         run: cargo run --release -p index-cli -- build --source data/eg_drugs.sqlite --karem data/karem.csv --out data/snapshot.db
 
+      - name: Bundle snapshot as a resource
+        shell: bash
+        run: cp data/snapshot.db app/snapshot.db
+
       - name: Build app
         run: cargo build --release -p index-app
 
