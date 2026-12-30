@@ -4,3 +4,8 @@
 /data/snapshot.db
 /data/snapshot.db-wal
 /data/snapshot.db-shm
+
+# android build artifacts
+app/snapshot.db
+app/release.keystore
+app/gen/

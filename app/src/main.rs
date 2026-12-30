@@ -20,6 +20,10 @@ fn resolve_db(app: &tauri::AppHandle) -> Result<(PathBuf, String, String), Strin
     // 2) the app data dir (copied there on first run, writable for deltas)
     // 3) the dev workspace copy
     let mut candidates: Vec<PathBuf> = Vec::new();
+    // Android (and any bundled build): the snapshot ships as a Tauri resource.
+    if let Ok(res) = app.path().resource_dir() {
+        candidates.push(res.join("snapshot.db"));
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("snapshot.db"));

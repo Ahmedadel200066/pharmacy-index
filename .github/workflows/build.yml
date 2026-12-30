@@ -8,14 +8,18 @@ on:
 permissions:
   contents: write
 
+env:
+  ANDROID_HOME: /home/runner/android-sdk
+  ANDROID_SDK_ROOT: /home/runner/android-sdk
+  NDK_VERSION: 26.1.10909125
+  CMDLINE_TOOLS: commandlinetools-linux-11076708_latest.zip
+
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: dtolnay/rust-toolchain@stable
-
       - uses: Swatinem/rust-cache@v2
 
       - name: Fetch drug data
@@ -24,7 +28,6 @@ jobs:
           mkdir -p data
           curl -sSL -o data/eg_drugs.sqlite https://raw.githubusercontent.com/mahmoudfalous/eg-drugs/main/data/eg_drugs.sqlite
           curl -sSL -o data/karem.csv https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv
-          ls -lh data
 
       - name: Build snapshot
         run: cargo run --release -p index-cli -- build --source data/eg_drugs.sqlite --karem data/karem.csv --out data/snapshot.db
@@ -48,46 +51,92 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - name: Install NDK
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Android SDK (manual cmdline-tools)
         run: |
-          yes | sdkmanager --install "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0" > /dev/null
-          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
-      - name: Install tauri CLI and cargo-ndk
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -sSLo /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/${CMDLINE_TOOLS}"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/ndk/${NDK_VERSION}" | head -3
+
+      - name: Install tauri CLI
         run: |
-          cargo install tauri-cli --version "^2" --locked
-          cargo install cargo-ndk --locked
+          if ! command -v cargo-tauri > /dev/null; then
+            cargo install tauri-cli --version "^2" --locked
+          fi
+
       - name: Fetch data and build snapshot
         run: |
           mkdir -p data
           curl -sSL -o data/eg_drugs.sqlite https://raw.githubusercontent.com/mahmoudfalous/eg-drugs/main/data/eg_drugs.sqlite
           curl -sSL -o data/karem.csv https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.csv
           cargo run --release -p index-cli -- build --source data/eg_drugs.sqlite --karem data/karem.csv --out data/snapshot.db
+          cp data/snapshot.db app/snapshot.db
+          ls -lh app/snapshot.db
+
       - name: Init android project
+        working-directory: app
         run: cargo tauri android init --ci
+
+      - name: Signing key
         working-directory: app
+        run: |
+          keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/app/release.keystore" \
+            -alias index -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass indexpass -keypass indexpass \
+            -dname "CN=Ahmed Adel, OU=Index, O=Index, L=Cairo, C=EG"
+          cat > gen/android/keystore.properties <<EOF
+          storeFile=$GITHUB_WORKSPACE/app/release.keystore
+          storePassword=indexpass
+          keyAlias=index
+          keyPassword=indexpass
+          EOF
+          cat gen/android/keystore.properties
+
       - name: Build APK
-        run: cargo tauri android build --apk --debug
         working-directory: app
+        run: cargo tauri android build --apk --target aarch64
+
+      - name: Collect APK
+        run: |
+          find app/gen/android -name "*.apk" -print
+          mkdir -p out
+          cp $(find app/gen/android -name "*.apk" | head -1) out/Index-android.apk
+          ls -lh out/
+
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: Index-android-apk
-          path: app/gen/android/**/*.apk
-          if-no-files-found: warn
+          path: out/Index-android.apk
+          if-no-files-found: error
+
+      - name: Attach APK to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Index — build ${{ github.run_number }}
+          files: out/Index-android.apk
 
   release:
-    needs: windows
+    needs: [windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -100,9 +149,6 @@ jobs:
           body: |
             نسخة تجريبية للاختبار — الواجهة مؤقتة ومش التصميم النهائي.
 
-            **ويندوز:** فك الضغط وشغّل `Index.exe` (لازم `snapshot.db` جنبه في نفس الفولدر).
-            - بحث عربي أوفلاين على 27,617 صنف
-            - صفحة دواء بالسعر والمثائل
-            - سلة روشتة بإجمالي ونسخ كنص
-            - وضع داكن وفاتح (زر «الوضع» فوق)
+            **ويندوز:** فك الضغط وشغّل `Index.exe` (لازم `snapshot.db` جنبه).
+            **أندرويد:** `Index-android.apk` (arm64) — القاعدة متضمنة جوه التطبيق.
           files: Index-windows-x64.zip
